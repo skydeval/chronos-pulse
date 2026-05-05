@@ -125,4 +125,4 @@ The included `Caddyfile.snippet` mounts everything under one hostname. Drop it i
 
 ## License
 
-MIT.
+Apache 2.0.
