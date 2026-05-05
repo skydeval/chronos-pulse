@@ -1,0 +1,44 @@
+# Append this block to /etc/caddy/Caddyfile.
+# Caddy gets the TLS cert automatically once DNS resolves to this VPS.
+
+time.chrysanthemum.dev {
+    # Static frontend (index.html and any other static assets).
+    root * /var/www/time
+    file_server
+
+    # Time API — the existing Java service.
+    handle /api/* {
+        reverse_proxy 127.0.0.1:8080
+    }
+
+    # Time API health endpoint (for uptime monitors).
+    handle /health {
+        reverse_proxy 127.0.0.1:8080/actuator/health
+    }
+
+    # MCP server — for Claude (and other MCP clients) to connect.
+    handle /mcp* {
+        reverse_proxy 127.0.0.1:3005 {
+            # Streamable HTTP transport benefits from these.
+            flush_interval -1
+            transport http {
+                read_timeout 5m
+                write_timeout 5m
+            }
+        }
+    }
+
+    # MCP health (separate from time-api health above).
+    handle /mcp-health {
+        rewrite * /health
+        reverse_proxy 127.0.0.1:3005
+    }
+
+    encode gzip
+
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        -Server
+    }
+}

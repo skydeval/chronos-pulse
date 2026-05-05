@@ -1,0 +1,25 @@
+# Node
+node_modules/
+build/
+*.log
+
+# Java / Maven
+target/
+*.class
+.mvn/
+mvnw
+mvnw.cmd
+
+# IDE / editor
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env files (in case any get added later)
+.env
+.env.local

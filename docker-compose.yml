@@ -1,0 +1,65 @@
+# Lives at /var/www/docker-compose.yml
+# All time-related services build from /var/www/time/...
+# Future unrelated services can be added as additional top-level entries here,
+# or get their own compose file alongside this one.
+
+name: time
+
+services:
+  time-api:
+    container_name: time-api
+    build: ./time/java-app
+    restart: unless-stopped
+    environment:
+      - TZ=America/New_York
+      - SERVER_ADDRESS=0.0.0.0
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - time-net
+
+  heartbeat:
+    container_name: chronos-pulse
+    build: ./time/heartbeat-script
+    restart: unless-stopped
+    depends_on:
+      time-api:
+        condition: service_healthy
+    environment:
+      - TIME_API_URL=http://time-api:8080/api/time
+    networks:
+      - time-net
+
+  mcp:
+    container_name: time-mcp
+    build: ./time/mcp-server
+    restart: unless-stopped
+    depends_on:
+      time-api:
+        condition: service_healthy
+    environment:
+      # Reach the Java app by container name on the shared network.
+      - TIME_API_URL=http://time-api:8080/api/time
+      - PORT=3000
+    ports:
+      # Only expose to localhost — Caddy proxies in.
+      # Host port 3005 leaves 3000 free for a future Bluesky PDS.
+      - "127.0.0.1:3005:3000"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - time-net
+
+networks:
+  time-net:
+    driver: bridge
