@@ -37,7 +37,14 @@ Invalid timezones return `400` with a useful message.
 
 ## MCP
 
-One tool: `get_current_time`. No inputs. Returns UTC, Unix timestamp, and Eastern Time, both as a human-readable text block and as `structuredContent` JSON.
+One tool: `get_current_time`.
+
+**Inputs:**
+- `timezone` *(optional, string)* — an IANA timezone name like `America/Phoenix`, `Europe/London`, `Asia/Tokyo`, or `UTC`. When provided, the response includes the current time in that zone alongside UTC and Eastern. Common abbreviations (`MST`, `PST`, `EST`) are not valid IANA names — clients should convert them before passing. Invalid timezones return a clean error the model can correct from.
+
+**Returns:** UTC, Unix timestamp, and Eastern Time always; the requested zone's time when one is provided. Both as a human-readable text block and as `structuredContent` JSON.
+
+The tool description tells the model to pass the user's timezone whenever it's known from conversation — so a user can say "I'm in Chicago" once and subsequent time lookups include their local time without further prompting.
 
 ### Use as a remote connector (claude.ai)
 
@@ -122,6 +129,12 @@ docker compose up -d --build mcp
 ## Deploy
 
 The included `Caddyfile.snippet` mounts everything under one hostname. Drop it into your existing Caddyfile, point DNS at the server, and Caddy provisions a TLS cert on first request.
+
+## Changelog
+
+**1.1** — Added optional `timezone` parameter to the `get_current_time` MCP tool. Clients can now pass an IANA timezone name (e.g. `America/Chicago`) to get the current time in that zone alongside UTC and Eastern. Invalid timezones surface a clean error so the model can self-correct. No changes to the underlying API — it already accepted `?tz=`; the MCP wrapper just exposes that capability now.
+
+**1.0** — Initial release. Time API + MCP server, Dockerized, deployed at `time.chrysanthemum.dev`.
 
 ## License
 
