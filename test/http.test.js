@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { request } from "node:http";
 import { after, before, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -10,7 +11,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 let server;
 
 before(async () => {
-  server = spawn(process.execPath, ["build/http.js"], { env: { ...process.env, PORT, HOST: "127.0.0.1" }, stdio: ["ignore", "ignore", "pipe"] });
+  server = spawn(process.execPath, ["build/http.js"], { env: { ...process.env, PORT, HOST: "127.0.0.1", MCP_TIMEOUT_MS: 500 }, stdio: ["ignore", "ignore", "pipe"] });
   await new Promise((resolve, reject) => {
     server.stderr.on("data", (text) => String(text).includes("listening") && resolve());
     server.on("exit", () => reject(new Error("the server stopped")));
@@ -40,6 +41,14 @@ test("API errors say what is wrong", async () => {
   assert.equal((await fetch(`${BASE}/api/nope`)).status, 404);
 });
 
+/** fetch tidies up "/../" before sending; this sends the path as it is. */
+const rawStatus = (path) => new Promise((resolve, reject) => {
+  request({ host: "127.0.0.1", port: PORT, path }, (response) => {
+    response.resume();
+    resolve(response.statusCode);
+  }).on("error", reject).end();
+});
+
 test("health and the page", async () => {
   for (const path of ["/health", "/mcp-health"]) {
     assert.equal((await (await fetch(BASE + path)).json()).status, "ok");
@@ -49,8 +58,8 @@ test("health and the page", async () => {
     assert.equal(response.status, 200);
     assert.ok(response.headers.get("content-type").startsWith(type));
   }
-  for (const path of ["/package.json", "/../package.json", "/%2e%2e/package.json", "/src/http.ts"]) {
-    assert.equal((await fetch(BASE + path)).status, 404);
+  for (const path of ["/package.json", "/../package.json", "/%2e%2e/package.json", "/..%2fpackage.json", "/src/http.ts"]) {
+    assert.equal(await rawStatus(path), 404, path);
   }
 });
 
@@ -65,6 +74,21 @@ test("requests the MCP endpoint refuses", async () => {
   const options = await fetch(`${BASE}/mcp`, { method: "OPTIONS" });
   assert.equal(options.status, 204);
   assert.match(options.headers.get("access-control-allow-headers"), /mcp-protocol-version/);
+});
+
+test("a cancelled call does not hang", async () => {
+  const response = await fetch(`${BASE}/mcp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+    body: JSON.stringify([
+      { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_current_time", arguments: {} } },
+      { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } },
+    ]),
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(response.status, 504);
+  assert.equal((await response.json()).error.message, "The request took too long");
+  assert.equal((await fetch(`${BASE}/health`)).status, 200);
 });
 
 async function checkTool(transport) {

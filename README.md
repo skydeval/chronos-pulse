@@ -45,7 +45,8 @@ they answer, so they notice when hours or days have passed.
 
 `timezone` is an IANA name such as `America/Chicago`, `Europe/London` or `UTC`, or an
 offset such as `+05:30`. Abbreviations such as `PST` are refused, because many mean more
-than one zone or ignore daylight saving. The error says which name to use.
+than one zone or ignore daylight saving. For the common ones, the error says
+which name to use.
 
 ## The API
 
@@ -116,7 +117,7 @@ with these differences:
 - Any website may call the API, and `/health` works.
 - Seconds have three decimals instead of nine.
 - The local version needs no network.
-- Newer time zone rules, including Cuba's change of 2026.
+- The Docker image has newer time zone rules, including Cuba's change of 2026.
 - A new page, with labelled controls and nothing loaded from other sites.
 
 **1.1**: The `timezone` parameter for `get_current_time`.

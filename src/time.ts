@@ -30,6 +30,17 @@ const SUGGESTIONS: Record<string, string> = {
   BST: "'Europe/London'",
   IST: "'Asia/Kolkata', 'Europe/Dublin' or 'Asia/Jerusalem'",
   JST: "'Asia/Tokyo'",
+  KST: "'Asia/Seoul'",
+  AST: "'America/Halifax' or 'America/Puerto_Rico'",
+  ADT: "'America/Halifax'",
+  WEST: "'Europe/Lisbon'",
+  CEST: "'Europe/Paris' or 'Europe/Berlin'",
+  EEST: "'Europe/Athens' or 'Europe/Helsinki'",
+  MSK: "'Europe/Moscow'",
+  AEST: "'Australia/Sydney', or 'Australia/Brisbane' for Queensland",
+  AEDT: "'Australia/Sydney'",
+  NZST: "'Pacific/Auckland'",
+  NZDT: "'Pacific/Auckland'",
 };
 
 /** The only names of two to four letters that are real zones. */
@@ -65,9 +76,10 @@ function clock(now: Date, minutes: number, label: string): string {
   return local + offsetText(minutes) + (label && `[${label}]`);
 }
 
-/** Handles "Z", "+05:30", "-3" and "UTC+2". Undefined if it is none of these. */
+/** Handles "Z", "UT", "+05:30", "-3" and "UTC+2". Undefined if it is none of these. */
 function fixedOffset(now: Date, name: string): string | undefined {
   if (name === "Z") return clock(now, 0, "");
+  if (name === "UT") return clock(now, 0, name);
   const found = /^(UTC|GMT|UT)?([+-])(\d{1,2})(?::?(\d{2}))?$/.exec(name);
   if (!found) return undefined;
   const [, prefix = "", sign, hours, minutes = "0"] = found;

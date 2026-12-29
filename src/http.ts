@@ -7,6 +7,7 @@ import { BadTimezone, currentTime } from "./time.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
+const MCP_TIMEOUT = Number(process.env.MCP_TIMEOUT_MS ?? 10_000);
 const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
 
 const app = express();
@@ -75,7 +76,13 @@ app.post("/mcp", express.json({ limit: "64kb" }), async (req, res) => {
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
+  // A cancelled call never gets an answer, so the request must not wait for one.
+  const timer = setTimeout(() => {
+    if (res.headersSent) res.destroy();
+    else rpcError(res, 504, -32000, "The request took too long");
+  }, MCP_TIMEOUT);
   res.on("close", () => {
+    clearTimeout(timer);
     void transport.close();
     void server.close();
   });

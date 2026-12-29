@@ -51,12 +51,26 @@ test("abbreviations are refused with the zone to use", () => {
   assert.throws(() => at(WINTER, "est"), (e) => e instanceof BadTimezone && e.message.includes("America/New_York"));
 });
 
+test("UT is UTC, and other common abbreviations get a hint", () => {
+  assert.equal(at(WINTER, "UT"), "2026-01-15T17:00:00.250Z[UT]");
+  for (const [zone, use] of [["CEST", "Europe/Paris"], ["AEST", "Australia/Sydney"], ["NZDT", "Pacific/Auckland"]]) {
+    assert.throws(() => at(WINTER, zone), (e) => e instanceof BadTimezone && e.message.includes(use));
+  }
+});
+
 test("anything else is refused", () => {
   for (const zone of ["Nope/Zone", "EET2", "ACT", "constructor", "__proto__", "+18:01", "+05:60", " UTC", "UTC ", "x".repeat(5000)]) {
     assert.throws(() => at(WINTER, zone), (e) => e instanceof BadTimezone && e.message.length < 250, zone);
   }
 });
 
-test("every zone Node lists works", () => {
-  for (const zone of Intl.supportedValuesOf("timeZone")) assert.ok(at(WINTER, zone).endsWith(`[${zone}]`));
+test("every zone Node lists has the right time and offset", () => {
+  for (const now of [WINTER, SUMMER]) {
+    for (const zone of Intl.supportedValuesOf("timeZone")) {
+      const [time, label] = at(now, zone).split("[");
+      assert.equal(label, `${zone}]`);
+      assert.equal(time.slice(0, 19).replace("T", " "), now.toLocaleString("sv-SE", { timeZone: zone }), zone);
+      assert.equal(Date.parse(time), now.getTime(), zone);
+    }
+  }
 });
