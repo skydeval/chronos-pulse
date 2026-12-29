@@ -7,10 +7,10 @@ async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
   // Never log to stdout in stdio mode — it corrupts JSON-RPC framing.
-  console.error("[chrysanthemum-time-mcp] stdio transport ready");
+  console.error("[chronos-pulse] stdio transport ready");
 }
 
 main().catch((err) => {
-  console.error("[chrysanthemum-time-mcp] fatal:", err);
+  console.error("[chronos-pulse] fatal:", err);
   process.exit(1);
 });

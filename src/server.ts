@@ -1,15 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { BadTimezone, currentTime } from "./time.js";
 
-const TIME_API_URL =
-  process.env.TIME_API_URL ?? "https://time.chrysanthemum.dev/api/time";
-
-interface TimeApiResponse {
-  utc_format: string;
-  unix_timestamp: number;
-  default_clock: { time: string; timezone: string };
-  requested_clock: { time: string; timezone: string };
-}
+export const VERSION = "2.0.0";
 
 /**
  * Build a configured McpServer with all tools registered.
@@ -19,7 +12,7 @@ export function buildServer(): McpServer {
   const server = new McpServer(
     {
       name: "chrysanthemum-time",
-      version: "1.1.0",
+      version: VERSION,
     },
     {
       capabilities: { tools: {} },
@@ -65,60 +58,17 @@ export function buildServer(): McpServer {
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: false, // time changes on every call
-        openWorldHint: true, // hits an external API
+        openWorldHint: true,
       },
     },
     async ({ timezone }) => {
       try {
-        const url = new URL(TIME_API_URL);
-        if (timezone) {
-          url.searchParams.set("tz", timezone);
-        }
-
-        const response = await fetch(url.toString(), {
-          headers: { Accept: "application/json" },
-        });
-
-        if (response.status === 400) {
-          // The Java app returns 400 for invalid timezone names — surface
-          // that to the model cleanly so it can correct and retry.
-          const body = await response.text();
-          return {
-            isError: true,
-            content: [
-              {
-                type: "text",
-                text:
-                  `Invalid timezone: ${timezone}. ${body}\n\n` +
-                  `Use IANA timezone names like 'America/New_York', ` +
-                  `'Europe/London', 'Asia/Tokyo', or 'UTC'.`,
-              },
-            ],
-          };
-        }
-
-        if (!response.ok) {
-          return {
-            isError: true,
-            content: [
-              {
-                type: "text",
-                text:
-                  `Time API returned ${response.status} ${response.statusText}. ` +
-                  `The API at ${TIME_API_URL} may be temporarily unavailable.`,
-              },
-            ],
-          };
-        }
-
-        const data = (await response.json()) as TimeApiResponse;
-
-        // Build a summary that includes requested-zone info when relevant.
+        const data = currentTime(timezone);
         const lines = [
           `UTC: ${data.utc_format}`,
           `Eastern: ${data.default_clock.time} (${data.default_clock.timezone})`,
         ];
-        if (timezone && data.requested_clock.timezone !== "America/New_York") {
+        if (data.requested_clock.timezone !== "America/New_York") {
           lines.push(
             `${data.requested_clock.timezone}: ${data.requested_clock.time}`,
           );
@@ -137,18 +87,8 @@ export function buildServer(): McpServer {
           },
         };
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        return {
-          isError: true,
-          content: [
-            {
-              type: "text",
-              text:
-                `Could not reach the time API at ${TIME_API_URL}: ${message}. ` +
-                `Check that the server is reachable from this environment.`,
-            },
-          ],
-        };
+        if (!(err instanceof BadTimezone)) throw err;
+        return { isError: true, content: [{ type: "text", text: err.message }] };
       }
     },
   );

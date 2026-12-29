@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Chronos Pulse</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <button id="theme" type="button" aria-pressed="false">Dark theme</button>
+  <main>
+    <h1>Chronos Pulse</h1>
+    <p class="quiet">A clock for agents, and for you.</p>
+    <div class="clocks">
+      <section aria-labelledby="utc-name">
+        <h2 id="utc-name">UTC</h2>
+        <time id="utc"><span class="clock">--:--:--</span> <span class="date">&nbsp;</span></time>
+      </section>
+      <section aria-labelledby="local-name">
+        <h2 id="local-name"><label for="zone">Timezone</label></h2>
+        <time id="local"><span class="clock">--:--:--</span> <span class="date">&nbsp;</span></time>
+        <select id="zone"><option>America/New_York</option></select>
+      </section>
+    </div>
+    <p class="quiet">Unix time: <span id="unix">-</span></p>
+    <p id="problem" role="status"></p>
+    <p class="quiet"><a href="/api/time">Time as JSON</a> · <a href="https://github.com/skydeval/chronos-pulse">Source and MCP setup</a></p>
+    <noscript><p>The clocks need JavaScript. <a href="/api/time">The JSON time</a> does not.</p></noscript>
+  </main>
+</body>
+</html>

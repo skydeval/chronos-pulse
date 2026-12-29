@@ -3,13 +3,6 @@ node_modules/
 build/
 *.log
 
-# Java / Maven
-target/
-*.class
-.mvn/
-mvnw
-mvnw.cmd
-
 # IDE / editor
 .idea/
 .vscode/
