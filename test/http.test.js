@@ -53,7 +53,8 @@ test("health and the page", async () => {
   for (const path of ["/health", "/mcp-health"]) {
     assert.equal((await (await fetch(BASE + path)).json()).status, "ok");
   }
-  for (const [path, type] of [["/", "text/html"], ["/app.js", "text/javascript"], ["/style.css", "text/css"]]) {
+  for (const [path, type] of [["/", "text/html"], ["/app.js", "text/javascript"], ["/style.css", "text/css"],
+    ["/favicon.svg", "image/svg+xml"], ["/fonts/dm-sans.woff2", "font/woff2"]]) {
     const response = await fetch(BASE + path);
     assert.equal(response.status, 200);
     assert.ok(response.headers.get("content-type").startsWith(type));

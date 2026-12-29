@@ -4,30 +4,65 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Chronos Pulse</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <title>Chronos Pulse: the time in UTC and any timezone</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css?v=2">
+  <script src="/app.js?v=2" defer></script>
 </head>
 <body>
-  <button id="theme" type="button" aria-pressed="false">Dark theme</button>
-  <main>
-    <h1>Chronos Pulse</h1>
-    <p class="quiet">A clock for agents, and for you.</p>
-    <div class="clocks">
-      <section aria-labelledby="utc-name">
-        <h2 id="utc-name">UTC</h2>
-        <time id="utc"><span class="clock">--:--:--</span> <span class="date">&nbsp;</span></time>
-      </section>
+  <header>
+    <div class="in head">
+      <div>
+        <h1>Chronos Pulse</h1>
+        <p>A clock for agents, and for you.</p>
+      </div>
+      <div class="options" role="group" aria-label="Display options">
+        <label class="check"><input id="seconds" type="checkbox" checked> Show seconds</label>
+        <label class="check"><input id="hour12" type="checkbox"> 12-hour clock</label>
+        <label class="check"><input id="dark" type="checkbox"> Dark theme</label>
+      </div>
+    </div>
+    <svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g class="stars"><circle cx="90" cy="210" r="3"/><circle cx="210" cy="180" r="2"/><circle cx="330" cy="150" r="2.5"/><circle cx="420" cy="230" r="2"/><circle cx="520" cy="170" r="3"/><circle cx="610" cy="210" r="2"/><circle cx="700" cy="160" r="2.5"/><circle cx="790" cy="200" r="2"/><circle cx="880" cy="150" r="3"/><circle cx="990" cy="190" r="2"/><circle cx="1090" cy="160" r="2.5"/><circle cx="1150" cy="220" r="2"/></g>
+      <g id="sun"><g class="petals"><ellipse cy="-58" rx="13" ry="34" transform="rotate(0)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(22.5)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(45)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(67.5)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(90)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(112.5)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(135)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(157.5)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(180)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(202.5)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(225)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(247.5)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(270)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(292.5)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(315)"/><ellipse cy="-58" rx="13" ry="34" transform="rotate(337.5)"/></g><circle class="core" r="34"/></g>
+      <g id="moon"><circle class="disc" r="48"/><g class="craters"><circle cx="-16" cy="-10" r="10"/><circle cx="15" cy="14" r="7"/><circle cx="12" cy="-20" r="5"/></g></g>
+      <path class="far" d="M0 330C160 240 300 235 470 300S800 330 940 262S1130 240 1200 275V421H0Z"/>
+      <path class="near" d="M0 372C190 300 380 345 560 372S900 310 1200 352V421H0Z"/>
+    </svg>
+  </header>
+  <main class="in">
+    <noscript><p class="notice">The clocks need JavaScript. <a href="/api/time">The time as JSON data</a> does not.</p></noscript>
+    <div class="columns">
       <section aria-labelledby="local-name">
-        <h2 id="local-name"><label for="zone">Timezone</label></h2>
-        <time id="local"><span class="clock">--:--:--</span> <span class="date">&nbsp;</span></time>
+        <h2 id="local-name">Time in <span id="place">your timezone</span></h2>
+        <time id="local"><span class="clock"><span class="hm">--:--</span><span class="s">:--</span><span class="half"></span></span> <span class="date">&nbsp;</span></time>
+        <p id="difference">&nbsp;</p>
+        <label class="pick" for="zone">Choose a timezone</label>
         <select id="zone"><option>America/New_York</option></select>
       </section>
+      <section aria-labelledby="utc-name">
+        <h2 id="utc-name">UTC, the world's reference time</h2>
+        <time id="utc"><span class="clock"><span class="hm">--:--</span><span class="s">:--</span><span class="half"></span></span> <span class="date">&nbsp;</span></time>
+      </section>
     </div>
-    <p class="quiet">Unix time: <span id="unix">-</span></p>
-    <p id="problem" role="status"></p>
-    <p class="quiet"><a href="/api/time">Time as JSON</a> · <a href="https://github.com/skydeval/chronos-pulse">Source and MCP setup</a></p>
-    <noscript><p>The clocks need JavaScript. <a href="/api/time">The JSON time</a> does not.</p></noscript>
+    <p id="problem" class="notice" role="status"></p>
+    <div class="columns more">
+      <section aria-labelledby="agent-name">
+        <h2 id="agent-name">Give your agent a clock</h2>
+        <p>AI agents can't tell how much time has passed. Add this address as a connector, also called an MCP (Model Context Protocol) server, and yours can check.</p>
+        <p class="address"><code id="address">https://time.chrysanthemum.dev/mcp</code> <button id="copy" type="button">Copy address</button></p>
+        <p id="copied" role="status"></p>
+      </section>
+      <section aria-labelledby="more-name">
+        <h2 id="more-name">For programs</h2>
+        <p>Unix time, the seconds since the start of 1970: <strong id="unix">-</strong></p>
+        <ul>
+          <li><a href="/api/time">Get the time as JSON, a format programs can read</a></li>
+          <li><a href="https://github.com/skydeval/chronos-pulse">Source code and setup guide on GitHub</a></li>
+        </ul>
+      </section>
+    </div>
   </main>
 </body>
 </html>
