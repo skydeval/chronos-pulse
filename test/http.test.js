@@ -97,7 +97,9 @@ async function checkTool(transport) {
   await client.connect(transport);
   try {
     assert.match(client.getInstructions(), /Call get_current_time before responding/);
-    assert.deepEqual((await client.listTools()).tools.map((tool) => tool.name), ["get_current_time"]);
+    const { tools } = await client.listTools();
+    assert.deepEqual(tools.map((tool) => tool.name), ["get_current_time"]);
+    assert.match(tools[0].inputSchema.properties.timezone.description, /'MST' → 'America\/Denver', or 'America\/Phoenix' for Arizona/);
     const call = (args) => client.callTool({ name: "get_current_time", arguments: args });
     const plain = await call({});
     assert.deepEqual(plain.content[0].text.split("\n").map((line) => line.split(":")[0]), ["UTC", "Eastern", "Unix"]);
@@ -108,7 +110,7 @@ async function checkTool(transport) {
     ]);
     const bad = await call({ timezone: "MST" });
     assert.equal(bad.isError, true);
-    assert.match(bad.content[0].text, /America\/Phoenix/);
+    assert.match(bad.content[0].text, /'America\/Denver', or 'America\/Phoenix' for Arizona/);
   } finally {
     await client.close();
   }

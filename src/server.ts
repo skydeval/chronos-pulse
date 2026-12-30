@@ -49,7 +49,8 @@ export function buildServer(): McpServer {
               "user has told you their local timezone, or when they ask " +
               "for the time in a specific place. Common abbreviations " +
               "like 'MST', 'PST', 'EST' are NOT valid IANA names — " +
-              "convert them ('MST' → 'America/Phoenix', 'PST' → " +
+              "convert them ('MST' → 'America/Denver', or " +
+              "'America/Phoenix' for Arizona, 'PST' → " +
               "'America/Los_Angeles', 'EST' → 'America/New_York'). " +
               "Omit this parameter if the user hasn't specified a zone.",
           ),
